@@ -1,25 +1,118 @@
 {
   "expo": {
-    "name": "zomato",
-    "slug": "zomato",
+    "name": "ZomatoClone",
+    "slug": "zomato-clone",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
+    "scheme": "zomatoclone",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FF5A00"
+    },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.yourcompany.zomatoclone",
+      "buildNumber": "1",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "We need your location to find restaurants near you and track your delivery.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "We need your location to find restaurants near you and track your delivery.",
+        "NSCameraUsageDescription": "We need camera access to let you upload your profile photo.",
+        "NSPhotoLibraryUsageDescription": "We need photo library access to let you upload photos.",
+        "UIBackgroundModes": ["fetch", "remote-notification", "location"]
+      },
+      "usesAppleSignIn": true
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "backgroundColor": "#FF5A00"
       },
-      "predictiveBackGestureEnabled": false
+      "package": "com.yourcompany.zomatoclone",
+      "versionCode": 1,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "VIBRATE",
+        "RECEIVE_BOOT_COMPLETED",
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ]
     },
     "web": {
+      "bundler": "metro",
+      "output": "static",
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FF5A00",
+          "image": "./assets/splash-icon.png",
+          "dark": { "image": "./assets/splash-icon.png", "backgroundColor": "#CC4800" },
+          "imageWidth": 200
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow $(PRODUCT_NAME) to use your location to show nearby restaurants."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#FF5A00",
+          "sounds": ["./assets/notification.wav"],
+          "androidMode": "default",
+          "androidCollapsedTitle": "%(unread_notifications_count)s new notifications"
+        }
+      ],
+      "@react-native-firebase/app",
+      "@react-native-firebase/auth",
+      "@react-native-firebase/crashlytics",
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.616858756445-REPLACE_WITH_YOUR_CLIENT_ID"
+        }
+      ],
+      "expo-apple-authentication",
+      [
+        "react-native-maps",
+        {
+          "androidApiKey": "YOUR_ANDROID_MAPS_API_KEY",
+          "iosApiKey": "YOUR_IOS_MAPS_API_KEY"
+        }
+      ],
+      [
+        "@stripe/stripe-react-native",
+        {
+          "merchantIdentifier": "merchant.com.yourcompany.zomatoclone",
+          "enableGooglePay": true
+        }
+      ],
+      "expo-image-picker",
+      "expo-font"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "YOUR_EAS_PROJECT_ID"
+      },
+      "stripePublishableKey": "pk_test_YOUR_STRIPE_PUBLISHABLE_KEY",
+      "googleMapsApiKey": "YOUR_GOOGLE_MAPS_API_KEY"
     }
   }
 }

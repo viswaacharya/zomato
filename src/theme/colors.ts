@@ -4,10 +4,10 @@
 
 export const Palette = {
   // Brand
-  primary: '#FF5A00',
-  primaryLight: '#FF7A30',
-  primaryDark: '#CC4800',
-  primarySurface: '#FFF0E8',
+  primary: '#E23744',
+  primaryLight: '#ED5A6B',
+  primaryDark: '#B82933',
+  primarySurface: '#FCEAEB',
 
   // Secondary
   secondary: '#1C1C1E',

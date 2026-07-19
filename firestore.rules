@@ -1,0 +1,230 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper Functions ──────────────────────────────────────────────────
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function getUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasRole(role) {
+      return isAuthenticated() && getUserData().role == role;
+    }
+
+    function isAdmin() {
+      return hasRole('admin');
+    }
+
+    function isRestaurantOwner(restaurantId) {
+      return isAuthenticated() &&
+        get(/databases/$(database)/documents/restaurants/$(restaurantId)).data.ownerId == request.auth.uid;
+    }
+
+    function isDeliveryAgent() {
+      return hasRole('delivery');
+    }
+
+    function isValidUser() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['email', 'displayName', 'role'])
+        && data.role in ['customer', 'restaurant', 'delivery', 'admin'];
+    }
+
+    // ─── Users Collection ──────────────────────────────────────────────────
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId) && isValidUser();
+      allow update: if isOwner(userId) || isAdmin();
+      allow delete: if isAdmin();
+    }
+
+    // ─── Restaurants Collection ────────────────────────────────────────────
+    match /restaurants/{restaurantId} {
+      // Anyone can read active, verified restaurants
+      allow read: if isAuthenticated();
+      // Restaurant owners can create
+      allow create: if isAuthenticated() && (isAdmin() || hasRole('restaurant'));
+      // Only owner or admin can update
+      allow update: if isAdmin() || isRestaurantOwner(restaurantId);
+      allow delete: if isAdmin();
+    }
+
+    // ─── Restaurant Categories ─────────────────────────────────────────────
+    match /restaurant_categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ─── Foods Collection ─────────────────────────────────────────────────
+    match /foods/{foodId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() ||
+        (hasRole('restaurant') &&
+          isRestaurantOwner(request.resource.data.restaurantId));
+      allow update: if isAdmin() ||
+        (hasRole('restaurant') &&
+          isRestaurantOwner(resource.data.restaurantId));
+      allow delete: if isAdmin() ||
+        (hasRole('restaurant') &&
+          isRestaurantOwner(resource.data.restaurantId));
+    }
+
+    // ─── Food Categories ───────────────────────────────────────────────────
+    match /food_categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() ||
+        (hasRole('restaurant') &&
+          isRestaurantOwner(request.resource.data.restaurantId));
+    }
+
+    // ─── Cart Collection ──────────────────────────────────────────────────
+    match /cart/{userId} {
+      allow read, write: if isOwner(userId);
+    }
+
+    // ─── Addresses Collection ─────────────────────────────────────────────
+    match /addresses/{addressId} {
+      allow read: if isAuthenticated() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+    }
+
+    // ─── Orders Collection ────────────────────────────────────────────────
+    match /orders/{orderId} {
+      // Customer can read their orders; restaurant can read their orders; delivery agent too
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid ||
+        isRestaurantOwner(resource.data.restaurantId) ||
+        resource.data.deliveryAgentId == request.auth.uid ||
+        isAdmin()
+      );
+
+      // Customer can create orders
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid;
+
+      // Restaurant can update status; delivery agent can update status; admin can update anything
+      allow update: if isAdmin() ||
+        isRestaurantOwner(resource.data.restaurantId) ||
+        (isDeliveryAgent() && resource.data.deliveryAgentId == request.auth.uid) ||
+        // Customer can only update to 'cancelled'
+        (resource.data.userId == request.auth.uid &&
+          request.resource.data.status == 'cancelled' &&
+          resource.data.status in ['pending', 'confirmed']);
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Reviews Collection ───────────────────────────────────────────────
+    match /reviews/{reviewId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() &&
+        (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
+    // ─── Notifications ─────────────────────────────────────────────────────
+    match /notifications/{notifId} {
+      allow read, update: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow create: if isAdmin();
+      allow delete: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+    }
+
+    // ─── Coupons ──────────────────────────────────────────────────────────
+    match /coupons/{couponId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /coupon_usage/{usageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated();
+    }
+
+    // ─── Banners ──────────────────────────────────────────────────────────
+    match /banners/{bannerId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ─── Wallet ───────────────────────────────────────────────────────────
+    match /wallet/{userId} {
+      allow read: if isOwner(userId) || isAdmin();
+      allow write: if isAdmin(); // Only Cloud Functions should write
+    }
+
+    // ─── Transactions ─────────────────────────────────────────────────────
+    match /transactions/{txId} {
+      allow read: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow write: if isAdmin();
+    }
+
+    // ─── Delivery Agents ──────────────────────────────────────────────────
+    match /delivery_agents/{agentId} {
+      allow read: if isAuthenticated();
+      allow create: if isAdmin() || hasRole('delivery');
+      allow update: if isAdmin() ||
+        (isDeliveryAgent() && resource.data.userId == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    // ─── Support Tickets ──────────────────────────────────────────────────
+    match /support/{ticketId} {
+      allow read: if isAuthenticated() && (
+        resource.data.userId == request.auth.uid || isAdmin()
+      );
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid;
+      allow update: if isAdmin() ||
+        (isAuthenticated() && resource.data.userId == request.auth.uid);
+    }
+
+    // ─── Chat Messages ─────────────────────────────────────────────────────
+    match /chat/{chatId}/messages/{messageId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() &&
+        request.resource.data.senderId == request.auth.uid;
+      allow update: if isAdmin();
+    }
+
+    // ─── Favorites ────────────────────────────────────────────────────────
+    match /favorites/{favId} {
+      allow read, write: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() &&
+        request.resource.data.userId == request.auth.uid;
+    }
+
+    // ─── App Settings ─────────────────────────────────────────────────────
+    match /settings/{docId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    // ─── Payments ─────────────────────────────────────────────────────────
+    match /payments/{paymentId} {
+      allow read: if isAuthenticated() &&
+        resource.data.userId == request.auth.uid;
+      allow write: if isAdmin();
+    }
+  }
+}
